@@ -1,4 +1,4 @@
-Enter<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
@@ -6,6 +6,9 @@ Enter<!DOCTYPE html>
 <title>دفتر — نظام المنتجات والفواتير</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<!-- مكتبة تحويل العناصر إلى صور لضمان الطباعة على ChromeOS Flex -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
 <style>
   :root{
     --bg:#F5F6F2;
@@ -141,7 +144,7 @@ Enter<!DOCTYPE html>
   .mini-card .mname{ font-size:12px; font-weight:700; margin-top:5px; }
   .mini-card .mprice{ font-size:11.5px; color:var(--copper); font-family:'IBM Plex Mono',monospace; }
 
-  /* بطاقة الفاتورة المعروضة بالشاشة */
+  /* بطاقة الفاتورة المعروضة للشاشة */
   .receipt{
     background:var(--surface); border:1px solid var(--border); border-radius:14px;
     position:relative; overflow:hidden;
@@ -182,124 +185,59 @@ Enter<!DOCTYPE html>
   .history-item .hi-actions{ display:flex; gap:8px; }
   .history-item .hi-actions button{ padding:8px 14px; font-size:12.5px; }
 
-  /* ===== إعدادات الطباعة الحرارية المخصصة لـ HOIN HOP-H58 (58mm) ===== */
-  #printArea{ display:none; }
+  /* ===== تجهيز الإيصال المخفي المخصص للتحويل لـ الصورة (58mm) ===== */
+  #thermalRenderContainer {
+    position: absolute;
+    left: -9999px;
+    top: -9999px;
+    width: 280px; /* العرض التقريبي لـ 58mm بالبكسل */
+    background: #ffffff;
+    color: #000000;
+    padding: 10px;
+    font-family: 'Tajawal', sans-serif;
+    direction: rtl;
+  }
+
+  .thermal-receipt {
+    width: 100%;
+    font-size: 13px;
+    line-height: 1.3;
+    color: #000;
+  }
+  .thermal-header { text-align: center; border-bottom: 2px dashed #000; padding-bottom: 8px; margin-bottom: 8px; }
+  .thermal-header h2 { font-size: 20px; font-weight: 800; margin: 0; color: #000; }
+  .thermal-info { font-size: 12px; margin-bottom: 8px; border-bottom: 1px dashed #000; padding-bottom: 8px; }
+  .thermal-info div { margin-bottom: 3px; }
+  .thermal-table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
+  .thermal-table th { border-bottom: 1px solid #000; padding: 4px 0; font-size: 11px; text-align: right; }
+  .thermal-table td { padding: 5px 0; font-size: 12px; vertical-align: top; }
+  .thermal-totals { border-top: 1px dashed #000; padding-top: 6px; margin-top: 6px; font-size: 13px; }
+  .thermal-row { display: flex; justify-content: space-between; margin-bottom: 3px; }
+  .thermal-row.grand-total { font-size: 16px; font-weight: 800; border-top: 2px solid #000; padding-top: 6px; margin-top: 6px; }
+  .thermal-footer { text-align: center; margin-top: 12px; padding-top: 8px; border-top: 1px dashed #000; font-size: 11px; }
+
+  /* ===== إعدادات الطباعة من المتصفح ===== */
+  #printArea { display: none; }
   
   @media print {
     @page {
-      size: 58mm auto; /* تحديد المقاس بعرض 58 مم وطول مفتوح */
-      margin: 0mm;      /* إلغاء الهوامش لتسليم كل مساحة الورق */
+      size: 58mm auto;
+      margin: 0mm;
     }
-    
-    body * {
-      visibility: hidden;
-      height: 0;
-    }
-    
-    #printArea, #printArea * {
-      visibility: visible;
-      height: auto;
-    }
-    
+    body * { visibility: hidden; height: 0; }
+    #printArea, #printArea * { visibility: visible; height: auto; }
     #printArea {
       display: block !important;
       position: absolute;
       top: 0;
-      right: 0;
-      width: 48mm; /* عرض منطقة الطباعة الفعلية بعد احتساب حدود الطابعة */
-      margin: 0 auto;
-      padding: 0 1mm 5mm 1mm;
-      font-family: 'Tajawal', sans-serif, monospace;
-      color: #000;
-      background: #fff;
-      direction: rtl;
-    }
-
-    .thermal-receipt {
+      left: 0;
       width: 100%;
-      font-size: 11px;
-      line-height: 1.3;
-      color: #000;
+      margin: 0;
+      padding: 0;
     }
-    
-    .thermal-header {
-      text-align: center;
-      border-bottom: 1px dashed #000;
-      padding-bottom: 6px;
-      margin-bottom: 6px;
-    }
-    
-    .thermal-header h2 {
-      font-size: 16px;
-      font-weight: 700;
-      margin: 0 0 2px 0;
-      color: #000;
-    }
-
-    .thermal-info {
-      font-size: 10.5px;
-      margin-bottom: 6px;
-      border-bottom: 1px dashed #000;
-      padding-bottom: 6px;
-    }
-
-    .thermal-info div {
-      margin-bottom: 2px;
-    }
-
-    .thermal-table {
+    #printArea img {
       width: 100%;
-      border-collapse: collapse;
-      margin-bottom: 6px;
-    }
-
-    .thermal-table th {
-      border-bottom: 1px solid #000;
-      padding: 3px 0;
-      font-size: 10px;
-      text-align: right;
-    }
-
-    .thermal-table td {
-      padding: 4px 0;
-      font-size: 10.5px;
-      vertical-align: top;
-      word-break: break-word;
-    }
-
-    .thermal-totals {
-      border-top: 1px dashed #000;
-      padding-top: 4px;
-      margin-top: 4px;
-      font-size: 11px;
-    }
-
-    .thermal-row {
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 2px;
-    }
-
-    .thermal-row.grand-total {
-      font-size: 13px;
-      font-weight: 700;
-      border-top: 1px solid #000;
-      padding-top: 4px;
-      margin-top: 4px;
-    }
-
-    .thermal-footer {
-      text-align: center;
-      margin-top: 10px;
-      padding-top: 6px;
-      border-top: 1px dashed #000;
-      font-size: 10px;
-    }
-
-    .cut-line {
-      text-align: center;
-      font-size: 9px;
-      margin-top: 12px;
+      display: block;
     }
   }
 </style>
@@ -421,7 +359,7 @@ Enter<!DOCTYPE html>
             </div>
 
             <div class="btn-row no-print">
-              <button class="btn-primary" onclick="saveAndPrint()">🖨️ حفظ وطباعة حرارية (58mm)</button>
+              <button class="btn-primary" onclick="saveAndPrint()" id="printBtn">🖨️ حفظ وطباعة حرارية (Chrome OS)</button>
               <button class="btn-ghost" onclick="clearInvoice()">تفريغ</button>
             </div>
           </div>
@@ -441,12 +379,15 @@ Enter<!DOCTYPE html>
   </main>
 </div>
 
-<!-- منطقة الطباعة الحرارية (تظهر فقط عند أمر الطباعة) -->
+<!-- حاوية بناء الإيصال بالخلفية لتحويله لـ صورة -->
+<div id="thermalRenderContainer"></div>
+
+<!-- منطقة الطباعة النهاية التي تُطبع فيها الصورة -->
 <div id="printArea"></div>
 
 <script>
 let products = [];
-let invoiceItems = {};      // productId -> qty
+let invoiceItems = {};      
 let history = [];
 let invoiceCounter = 0;
 let editingProductId = null;
@@ -457,7 +398,6 @@ const miniGrid = document.getElementById('miniGrid');
 const invoiceBody = document.getElementById('invoiceBody');
 const historyList = document.getElementById('historyList');
 
-/* ---------- تنقل بين الصفحات ---------- */
 function switchPage(name){
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
@@ -466,7 +406,6 @@ function switchPage(name){
   if(name === 'history') renderHistory();
 }
 
-/* ---------- تحميل / حفظ البيانات ---------- */
 async function loadAll(){
   try{
     const p = await window.storage.get('products', false);
@@ -487,6 +426,7 @@ async function loadAll(){
   renderMiniGrid();
   updateInvoiceNumPreview();
 }
+
 async function saveProducts(){
   try{ await window.storage.set('products', JSON.stringify(products), false); }
   catch(e){ console.error('فشل حفظ المنتجات', e); }
@@ -500,7 +440,6 @@ async function saveCounter(){
   catch(e){ console.error('فشل حفظ العداد', e); }
 }
 
-/* ---------- صورة المنتج ---------- */
 document.getElementById('prodImage').addEventListener('change', function(e){
   const file = e.target.files[0];
   if(!file) return;
@@ -514,7 +453,6 @@ document.getElementById('prodImage').addEventListener('change', function(e){
   reader.readAsDataURL(file);
 });
 
-/* ---------- إضافة / تعديل منتج ---------- */
 function saveProduct(){
   const name = document.getElementById('prodName').value.trim();
   const price = parseFloat(document.getElementById('prodPrice').value);
@@ -618,7 +556,6 @@ function renderMiniGrid(){
   `).join('');
 }
 
-/* ---------- الفاتورة الحالية ---------- */
 function addToInvoice(id){
   invoiceItems[id] = (invoiceItems[id] || 0) + 1;
   renderInvoice();
@@ -681,13 +618,17 @@ function updateInvoiceNumPreview(){
   document.getElementById('invNumPreview').textContent = String(invoiceCounter + 1).padStart(4, '0');
 }
 
-/* ---------- حفظ وطباعة حرارية ---------- */
-function saveAndPrint(){
+async function saveAndPrint(){
   const ids = Object.keys(invoiceItems);
   if(ids.length === 0){
     alert('الفاتورة فارغة، أضف منتجات أولًا');
     return;
   }
+
+  const printBtn = document.getElementById('printBtn');
+  printBtn.disabled = true;
+  printBtn.textContent = '⏳ جاري إعداد الطباعة...';
+
   const custName = document.getElementById('custName').value.trim() || 'زبون عام';
   const custPhone = document.getElementById('custPhone').value.trim();
   const custAddress = document.getElementById('custAddress').value.trim();
@@ -716,12 +657,15 @@ function saveAndPrint(){
   saveHistory();
   saveCounter();
 
-  printThermalRecord(record);
+  await printThermalAsImage(record);
+
+  printBtn.disabled = false;
+  printBtn.textContent = '🖨️ حفظ وطباعة حرارية (Chrome OS)';
   clearInvoice();
 }
 
-/* قالب الطباعة الحرارية المخصص لمقاس 58mm (Hoin HOP-H58) */
-function printThermalRecord(record){
+/* تحويل الفاتورة إلى صورة قبل طباعتها للحل النهائي على ChromeOS Flex */
+async function printThermalAsImage(record){
   const d = new Date(record.date);
   const dateStr = d.toLocaleDateString('ar-EG');
   const timeStr = d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
@@ -734,7 +678,8 @@ function printThermalRecord(record){
       <td style="width:20%;text-align:left;font-weight:bold;">${it.lineTotal.toFixed(2)}</td>
     </tr>`).join('');
 
-  document.getElementById('printArea').innerHTML = `
+  const renderDiv = document.getElementById('thermalRenderContainer');
+  renderDiv.innerHTML = `
     <div class="thermal-receipt">
       <div class="thermal-header">
         <h2>دفتر</h2>
@@ -782,18 +727,24 @@ function printThermalRecord(record){
 
       <div class="thermal-footer">
         <div>شكراً لتعاملكم معنا!</div>
-        <div>نتمنى لكم يوماً سعيداً</div>
-      </div>
-
-      <div class="cut-line">
-        ✂--------------------------------
       </div>
     </div>`;
 
-  window.print();
+  try {
+    const canvas = await html2canvas(renderDiv, {
+      scale: 2, /* زيادة جودة ودقة الصورة لمنع التغبيش عند الطباعة الحرارية */
+      backgroundColor: '#ffffff'
+    });
+    
+    const imgData = canvas.toDataURL('image/png');
+    document.getElementById('printArea').innerHTML = `<img src="${imgData}" />`;
+    window.print();
+  } catch (err) {
+    console.error('فشل تحويل الفاتورة لصورة:', err);
+    alert('حدث خطأ أثناء معالجة الصورة للطباعة.');
+  }
 }
 
-/* ---------- السجل ---------- */
 function renderHistory(){
   if(history.length === 0){
     historyList.innerHTML = '<p class="empty-msg">لا توجد فواتير محفوظة بعد.</p>';
@@ -808,7 +759,7 @@ function renderHistory(){
       </div>
       <div class="hi-total">${r.grand.toFixed(2)}</div>
       <div class="hi-actions">
-        <button class="btn-ghost" onclick='printThermalRecord(${JSON.stringify(r)})'>🖨️ طباعة حرارية</button>
+        <button class="btn-ghost" onclick='printThermalAsImage(${JSON.stringify(r)})'>🖨️ طباعة حرارية</button>
         <button class="btn-danger" onclick="deleteHistoryItem('${r.id}')">حذف</button>
       </div>
     </div>
@@ -822,7 +773,6 @@ function deleteHistoryItem(id){
   renderHistory();
 }
 
-/* ---------- أدوات مساعدة ---------- */
 function escapeHtml(str){
   if(!str) return '';
   const div = document.createElement('div');
@@ -834,4 +784,4 @@ loadAll();
 </script>
 
 </body>
-  </html>
+</html>
