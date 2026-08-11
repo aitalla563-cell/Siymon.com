@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>دفتر — نظام المنتجات والفواتير</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F5F6F2;
+    --surface:#FFFFFF;
+    --surface-alt:#ECEFE9;
+    --ink:#23302B;
+    --ink-soft:#63706A;
+    --teal:#2F6659;
+    --teal-dark:#1E4A40;
+    --copper:#A97142;
+    --danger:#B33F3F;
+    --danger-soft:#F4E3E1;
+    --border:#DDE2D9;
+    --success:#3E7A55;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    font-family:'Tajawal', sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+  }
+  h1,h2,h3{ font-family:'Amiri', serif; margin:0; }
+  .mono{ font-family:'IBM Plex Mono', monospace; }
+
+  /* ===== تحذير الأجهزة الصغيرة — النظام مخصص للحاسوب فقط ===== */
+  #desktopWarning{
+    display:none;
+    position:fixed; inset:0; background:var(--teal-dark); color:#fff;
+    flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:40px; z-index:999; gap:14px;
+  }
+  #desktopWarning h2{ font-size:26px; }
+  #desktopWarning p{ max-width:340px; line-height:1.8; opacity:.9; }
+  @media (max-width:1000px){
+    #desktopWarning{ display:flex; }
+    .app{ display:none !important; }
+  }
+
+  /* ===== الهيكل العام ===== */
+  .app{ display:flex; min-height:100vh; }
+
+  .sidebar{
+    width:250px; flex-shrink:0;
+    background:var(--teal-dark);
+    color:#EFF3EF;
+    padding:28px 20px;
+    display:flex; flex-direction:column;
+  }
+  .brand{ margin-bottom:36px; padding-bottom:20px; border-bottom:1px solid rgba(255,255,255,.15); }
+  .brand h1{ font-size:26px; color:#fff; }
+  .brand span{ display:block; font-size:12px; color:#B9CFC6; margin-top:4px; letter-spacing:.5px; }
+
+  .nav-btn{
+    display:flex; align-items:center; gap:10px;
+    width:100%; text-align:right; background:none; border:none;
+    color:#D7E4DE; font-family:'Tajawal',sans-serif; font-size:15px; font-weight:500;
+    padding:12px 14px; border-radius:8px; cursor:pointer; margin-bottom:6px;
+    transition:background .15s;
+  }
+  .nav-btn:hover{ background:rgba(255,255,255,.08); }
+  .nav-btn.active{ background:var(--copper); color:#fff; }
+  .sidebar-footer{ margin-top:auto; font-size:11px; color:#8FA79C; line-height:1.7; }
+
+  .content{ flex:1; padding:34px 40px; overflow-y:auto; }
+  .page{ display:none; }
+  .page.active{ display:block; }
+  .page-title{ font-size:24px; margin-bottom:4px; }
+  .page-sub{ color:var(--ink-soft); font-size:13.5px; margin-bottom:24px; }
+
+  /* ===== بطاقات ===== */
+  .card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:22px;
+  }
+  .grid-2{ display:grid; grid-template-columns:360px 1fr; gap:22px; align-items:start; }
+
+  label{ display:block; font-size:13px; color:var(--ink-soft); margin:14px 0 6px; }
+  label:first-child{ margin-top:0; }
+  input[type=text], input[type=number], input[type=tel], textarea{
+    width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:9px;
+    font-family:'Tajawal',sans-serif; font-size:14px; background:#FCFDFB; color:var(--ink);
+  }
+  input:focus, textarea:focus{ outline:none; border-color:var(--teal); background:#fff; }
+  textarea{ resize:vertical; min-height:60px; }
+
+  .img-drop{
+    margin-top:10px; border:1.5px dashed var(--border); border-radius:10px;
+    padding:10px; text-align:center; color:var(--ink-soft); font-size:12.5px;
+  }
+  .img-preview{ width:100%; height:150px; object-fit:cover; border-radius:9px; margin-top:10px; display:none; }
+
+  button{ cursor:pointer; border:none; border-radius:9px; font-family:'Tajawal',sans-serif; font-weight:700; font-size:14px; }
+  .btn-block{ width:100%; padding:12px; margin-top:16px; }
+  .btn-primary{ background:var(--teal); color:#fff; }
+  .btn-primary:hover{ background:var(--teal-dark); }
+  .btn-copper{ background:var(--copper); color:#fff; }
+  .btn-copper:hover{ background:#8c5c34; }
+  .btn-ghost{ background:var(--surface-alt); color:var(--ink); }
+  .btn-ghost:hover{ background:#e1e6db; }
+  .btn-danger{ background:var(--danger-soft); color:var(--danger); }
+  .btn-danger:hover{ background:#eccdc9; }
+  .btn-row{ display:flex; gap:8px; margin-top:16px; }
+  .btn-row button{ flex:1; padding:11px; }
+  .status-msg{ text-align:center; font-size:12.5px; margin-top:10px; min-height:16px; }
+
+  /* ===== شبكة المنتجات ===== */
+  .products-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(170px,1fr)); gap:14px; }
+  .product-card{
+    border:1px solid var(--border); border-radius:12px; padding:12px; background:#FCFDFB;
+    position:relative; transition:box-shadow .15s;
+  }
+  .product-card:hover{ box-shadow:0 4px 14px rgba(35,48,43,.08); }
+  .product-card img, .no-img{
+    width:100%; height:110px; object-fit:cover; border-radius:8px; background:var(--surface-alt);
+  }
+  .no-img{ display:flex; align-items:center; justify-content:center; color:#a9b3ac; font-size:12px; }
+  .product-card .pname{ font-weight:700; margin-top:8px; font-size:14px; }
+  .product-card .pprice{ color:var(--copper); font-size:13px; margin:2px 0 8px; font-family:'IBM Plex Mono',monospace; }
+  .corner-btns{ position:absolute; top:8px; left:8px; display:flex; gap:5px; }
+  .corner-btns button{
+    width:24px; height:24px; padding:0; border-radius:50%; font-size:12px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .empty-msg{ color:#9AA69F; text-align:center; padding:30px; font-size:14px; }
+
+  /* ===== صفحة الفاتورة ===== */
+  .invoice-layout{ display:grid; grid-template-columns:320px 1fr; gap:22px; align-items:start; }
+  .mini-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:10px; max-height:520px; overflow-y:auto; padding-left:4px;}
+  .mini-card{ border:1px solid var(--border); border-radius:10px; padding:8px; text-align:center; background:#FCFDFB; cursor:pointer; transition:border-color .15s; }
+  .mini-card:hover{ border-color:var(--teal); }
+  .mini-card img, .mini-card .no-img{ width:100%; height:70px; object-fit:cover; border-radius:6px; }
+  .mini-card .mname{ font-size:12px; font-weight:700; margin-top:5px; }
+  .mini-card .mprice{ font-size:11.5px; color:var(--copper); font-family:'IBM Plex Mono',monospace; }
+
+  /* بطاقة الفاتورة بطابع "إيصال ورقي" */
+  .receipt{
+    background:var(--surface); border:1px solid var(--border); border-radius:14px;
+    position:relative; overflow:hidden;
+  }
+  .receipt::before{
+    content:""; display:block; height:14px; width:100%;
+    background-image: linear-gradient(135deg, var(--bg) 25%, transparent 25%),
+                       linear-gradient(225deg, var(--bg) 25%, transparent 25%);
+    background-size:16px 16px; background-position:0 0;
+    background-color:var(--surface);
+  }
+  .receipt-inner{ padding:26px 28px; }
+  .receipt-head{ display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px dashed var(--border); padding-bottom:16px; margin-bottom:16px; }
+  .receipt-head h2{ font-size:20px; color:var(--teal-dark); }
+  .receipt-head .inv-num{ font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--ink-soft); margin-top:4px; }
+  .customer-fields{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:6px; }
+  .customer-fields .full{ grid-column:1/-1; }
+
+  table{ width:100%; border-collapse:collapse; margin-top:14px; }
+  th,td{ padding:9px 6px; text-align:right; border-bottom:1px solid var(--border); font-size:13.5px; }
+  th{ color:var(--ink-soft); font-weight:700; font-size:12px; }
+  td.num, th.num{ font-family:'IBM Plex Mono',monospace; }
+  .qty-input{ width:55px; padding:5px; text-align:center; }
+
+  .totals-box{ margin-top:16px; padding-top:14px; border-top:2px dashed var(--border); }
+  .totals-row{ display:flex; justify-content:space-between; font-size:14px; padding:4px 0; color:var(--ink-soft); }
+  .totals-row.grand{ font-size:20px; color:var(--teal-dark); font-weight:700; margin-top:6px; }
+  .totals-row .val{ font-family:'IBM Plex Mono',monospace; }
+
+  .stamp{
+    display:inline-block; margin-top:10px; padding:6px 14px; border:2px solid var(--copper);
+    border-radius:30px; color:var(--copper); font-size:12px; font-weight:700; letter-spacing:1px;
+  }
+
+  /* ===== السجل ===== */
+  .history-list{ display:flex; flex-direction:column; gap:10px; }
+  .history-item{
+    display:flex; align-items:center; justify-content:space-between;
+    border:1px solid var(--border); border-radius:12px; padding:14px 18px; background:var(--surface);
+  }
+  .history-item .hi-main .hi-num{ font-family:'IBM Plex Mono',monospace; color:var(--teal); font-size:13px; }
+  .history-item .hi-main .hi-cust{ font-weight:700; margin:2px 0; }
+  .history-item .hi-main .hi-date{ font-size:12px; color:var(--ink-soft); }
+  .history-item .hi-total{ font-family:'IBM Plex Mono',monospace; font-size:17px; color:var(--copper); font-weight:700; }
+  .history-item .hi-actions{ display:flex; gap:8px; }
+  .history-item .hi-actions button{ padding:8px 14px; font-size:12.5px; }
+
+  /* ===== الطباعة ===== */
+  #printArea{ display:none; }
+  @media print{
+    body *{ visibility:hidden; }
+    #printArea, #printArea *{ visibility:visible; }
+    #printArea{ display:block; position:absolute; top:0; right:0; left:0; padding:20px; }
+    .no-print{ display:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div id="desktopWarning">
+  <h2>🖥️ هذا النظام مخصص للحاسوب</h2>
+  <p>يرجى فتح هذه الصفحة من جهاز كمبيوتر للحصول على تجربة استخدام مريحة وكاملة.</p>
+</div>
+
+<div class="app">
+
+  <!-- الشريط الجانبي -->
+  <aside class="sidebar">
+    <div class="brand">
+      <h1>دفتر</h1>
+      <span>نظام المنتجات والفواتير</span>
+    </div>
+    <button class="nav-btn active" data-page="products" onclick="switchPage('products')">📦 المنتجات</button>
+    <button class="nav-btn" data-page="invoice" onclick="switchPage('invoice')">🧾 فاتورة جديدة</button>
+    <button class="nav-btn" data-page="history" onclick="switchPage('history')">🕘 سجل الفواتير</button>
+    <div class="sidebar-footer">تُحفظ بياناتك تلقائيًا على هذا الجهاز.</div>
+  </aside>
+
+  <!-- المحتوى -->
+  <main class="content">
+
+    <!-- صفحة المنتجات -->
+    <section id="page-products" class="page active">
+      <div class="page-title">إدارة المنتجات</div>
+      <div class="page-sub">أضف منتجاتك مع صورها وأسعارها، ويمكنك تعديلها أو حذفها في أي وقت.</div>
+      <div class="grid-2">
+        <div class="card">
+          <h3 id="formTitle" style="font-size:16px;color:var(--teal-dark);">➕ إضافة منتج</h3>
+          <label>اسم المنتج</label>
+          <input type="text" id="prodName" placeholder="مثال: قميص أزرق">
+          <label>السعر</label>
+          <input type="number" id="prodPrice" placeholder="مثال: 25.00" step="0.01">
+          <label>صورة المنتج</label>
+          <input type="file" id="prodImage" accept="image/*">
+          <div class="img-drop">اختر صورة واضحة للمنتج (اختياري)</div>
+          <img id="imgPreview" class="img-preview">
+
+          <div class="btn-row" id="formButtons">
+            <button class="btn-primary" style="flex:2;" onclick="saveProduct()" id="saveBtn">إضافة المنتج</button>
+          </div>
+          <p class="status-msg" id="statusMsg"></p>
+        </div>
+
+        <div class="card">
+          <h3 style="font-size:16px;color:var(--teal-dark);margin-bottom:14px;">منتجاتك</h3>
+          <div id="productsGrid" class="products-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- صفحة الفاتورة -->
+    <section id="page-invoice" class="page">
+      <div class="page-title">فاتورة جديدة</div>
+      <div class="page-sub">اختر المنتجات، أدخل بيانات الزبون، ثم احفظ واطبع الفاتورة.</div>
+
+      <div class="invoice-layout">
+        <div class="card">
+          <h3 style="font-size:15px;color:var(--teal-dark);margin-bottom:12px;">اضغط على منتج لإضافته</h3>
+          <div id="miniGrid" class="mini-grid"></div>
+        </div>
+
+        <div class="receipt">
+          <div class="receipt-inner">
+            <div class="receipt-head">
+              <div>
+                <h2>فاتورة بيع</h2>
+                <div class="inv-num">رقم الفاتورة: <span id="invNumPreview">—</span></div>
+              </div>
+              <div class="stamp">دفتر</div>
+            </div>
+
+            <div class="customer-fields">
+              <div>
+                <label>اسم الزبون</label>
+                <input type="text" id="custName" placeholder="الاسم الكامل">
+              </div>
+              <div>
+                <label>رقم الهاتف</label>
+                <input type="tel" id="custPhone" placeholder="06XXXXXXXX">
+              </div>
+              <div class="full">
+                <label>عنوان الزبون</label>
+                <textarea id="custAddress" placeholder="المدينة، الحي، تفاصيل العنوان..."></textarea>
+              </div>
+            </div>
+
+            <table>
+              <thead>
+                <tr><th>المنتج</th><th class="num">السعر</th><th class="num">الكمية</th><th class="num">الإجمالي</th><th class="no-print"></th></tr>
+              </thead>
+              <tbody id="invoiceBody">
+                <tr><td colspan="5" class="empty-msg">لم تتم إضافة منتجات بعد</td></tr>
+              </tbody>
+            </table>
+
+            <div class="totals-box">
+              <label style="margin-top:0;">ثمن التوصيل</label>
+              <input type="number" id="deliveryFee" value="0" step="0.01" style="max-width:160px;">
+              <div class="totals-row"><span>المجموع الفرعي</span><span class="val" id="subtotalVal">0.00</span></div>
+              <div class="totals-row"><span>التوصيل</span><span class="val" id="deliveryVal">0.00</span></div>
+              <div class="totals-row grand"><span>الإجمالي الكلي</span><span class="val" id="grandTotal">0.00</span></div>
+            </div>
+
+            <div class="btn-row no-print">
+              <button class="btn-primary" onclick="saveAndPrint()">🖨️ حفظ وطباعة الفاتورة</button>
+              <button class="btn-ghost" onclick="clearInvoice()">تفريغ</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- صفحة السجل -->
+    <section id="page-history" class="page">
+      <div class="page-title">سجل الفواتير</div>
+      <div class="page-sub">جميع الفواتير المحفوظة، مرتبة من الأحدث إلى الأقدم.</div>
+      <div class="card">
+        <div id="historyList" class="history-list"></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- منطقة الطباعة -->
+<div id="printArea"></div>
+
+<script>
+let products = [];
+let invoiceItems = {};      // productId -> qty
+let history = [];
+let invoiceCounter = 0;
+let editingProductId = null;
+let tempImageData = null;
+
+const productsGrid = document.getElementById('productsGrid');
+const miniGrid = document.getElementById('miniGrid');
+const invoiceBody = document.getElementById('invoiceBody');
+const historyList = document.getElementById('historyList');
+
+/* ---------- تنقل بين الصفحات ---------- */
+function switchPage(name){
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.querySelector('.nav-btn[data-page="' + name + '"]').classList.add('active');
+  if(name === 'history') renderHistory();
+}
+
+/* ---------- تحميل / حفظ البيانات ---------- */
+async function loadAll(){
+  try{
+    const p = await window.storage.get('products', false);
+    if(p && p.value) products = JSON.parse(p.value);
+  }catch(e){ products = []; }
+
+  try{
+    const h = await window.storage.get('invoices', false);
+    if(h && h.value) history = JSON.parse(h.value);
+  }catch(e){ history = []; }
+
+  try{
+    const c = await window.storage.get('invoiceCounter', false);
+    if(c && c.value) invoiceCounter = parseInt(c.value) || 0;
+  }catch(e){ invoiceCounter = 0; }
+
+  renderProducts();
+  renderMiniGrid();
+  updateInvoiceNumPreview();
+}
+async function saveProducts(){
+  try{ await window.storage.set('products', JSON.stringify(products), false); }
+  catch(e){ console.error('فشل حفظ المنتجات', e); }
+}
+async function saveHistory(){
+  try{ await window.storage.set('invoices', JSON.stringify(history), false); }
+  catch(e){ console.error('فشل حفظ السجل', e); }
+}
+async function saveCounter(){
+  try{ await window.storage.set('invoiceCounter', String(invoiceCounter), false); }
+  catch(e){ console.error('فشل حفظ العداد', e); }
+}
+
+/* ---------- صورة المنتج ---------- */
+document.getElementById('prodImage').addEventListener('change', function(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(evt){
+    tempImageData = evt.target.result;
+    const preview = document.getElementById('imgPreview');
+    preview.src = tempImageData;
+    preview.style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+});
+
+/* ---------- إضافة / تعديل منتج ---------- */
+function saveProduct(){
+  const name = document.getElementById('prodName').value.trim();
+  const price = parseFloat(document.getElementById('prodPrice').value);
+  const statusMsg = document.getElementById('statusMsg');
+
+  if(!name || isNaN(price) || price <= 0){
+    statusMsg.style.color = 'var(--danger)';
+    statusMsg.textContent = 'يرجى إدخال اسم وسعر صحيحين';
+    return;
+  }
+
+  if(editingProductId){
+    const p = products.find(pr => pr.id === editingProductId);
+    p.name = name; p.price = price;
+    if(tempImageData) p.image = tempImageData;
+    statusMsg.textContent = 'تم حفظ التعديلات ✅';
+  }else{
+    products.push({ id: Date.now().toString(), name, price, image: tempImageData || '' });
+    statusMsg.textContent = 'تمت إضافة المنتج بنجاح ✅';
+  }
+
+  statusMsg.style.color = 'var(--success)';
+  saveProducts();
+  renderProducts();
+  renderMiniGrid();
+  resetForm();
+  setTimeout(() => statusMsg.textContent = '', 2200);
+}
+
+function editProduct(id){
+  const p = products.find(pr => pr.id === id);
+  if(!p) return;
+  editingProductId = id;
+  document.getElementById('formTitle').textContent = '✏️ تعديل المنتج';
+  document.getElementById('prodName').value = p.name;
+  document.getElementById('prodPrice').value = p.price;
+  const preview = document.getElementById('imgPreview');
+  if(p.image){ preview.src = p.image; preview.style.display = 'block'; }
+  else{ preview.style.display = 'none'; }
+  tempImageData = null;
+  document.getElementById('formButtons').innerHTML = `
+    <button class="btn-primary" style="flex:2;" onclick="saveProduct()" id="saveBtn">حفظ التعديلات</button>
+    <button class="btn-ghost" onclick="resetForm()">إلغاء</button>
+  `;
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function resetForm(){
+  editingProductId = null;
+  tempImageData = null;
+  document.getElementById('formTitle').textContent = '➕ إضافة منتج';
+  document.getElementById('prodName').value = '';
+  document.getElementById('prodPrice').value = '';
+  document.getElementById('prodImage').value = '';
+  document.getElementById('imgPreview').style.display = 'none';
+  document.getElementById('formButtons').innerHTML = `
+    <button class="btn-primary" style="flex:2;" onclick="saveProduct()" id="saveBtn">إضافة المنتج</button>
+  `;
+}
+
+function removeProduct(id){
+  if(!confirm('هل تريد حذف هذا المنتج؟')) return;
+  products = products.filter(p => p.id !== id);
+  delete invoiceItems[id];
+  saveProducts();
+  renderProducts();
+  renderMiniGrid();
+  renderInvoice();
+  if(editingProductId === id) resetForm();
+}
+
+function renderProducts(){
+  if(products.length === 0){
+    productsGrid.innerHTML = '<p class="empty-msg">لا توجد منتجات بعد. أضف منتجك الأول من الجهة اليمنى.</p>';
+    return;
+  }
+  productsGrid.innerHTML = products.map(p => `
+    <div class="product-card">
+      <div class="corner-btns">
+        <button class="btn-ghost" onclick="editProduct('${p.id}')" title="تعديل">✏️</button>
+        <button class="btn-danger" onclick="removeProduct('${p.id}')" title="حذف">×</button>
+      </div>
+      ${p.image ? `<img src="${p.image}">` : `<div class="no-img">لا صورة</div>`}
+      <div class="pname">${escapeHtml(p.name)}</div>
+      <div class="pprice">${p.price.toFixed(2)}</div>
+    </div>
+  `).join('');
+}
+
+function renderMiniGrid(){
+  if(products.length === 0){
+    miniGrid.innerHTML = '<p class="empty-msg">أضف منتجات أولًا من صفحة المنتجات</p>';
+    return;
+  }
+  miniGrid.innerHTML = products.map(p => `
+    <div class="mini-card" onclick="addToInvoice('${p.id}')">
+      ${p.image ? `<img src="${p.image}">` : `<div class="no-img">لا صورة</div>`}
+      <div class="mname">${escapeHtml(p.name)}</div>
+      <div class="mprice">${p.price.toFixed(2)}</div>
+    </div>
+  `).join('');
+}
+
+/* ---------- الفاتورة الحالية ---------- */
+function addToInvoice(id){
+  invoiceItems[id] = (invoiceItems[id] || 0) + 1;
+  renderInvoice();
+}
+function updateQty(id, val){
+  const qty = parseInt(val);
+  if(isNaN(qty) || qty <= 0) delete invoiceItems[id];
+  else invoiceItems[id] = qty;
+  renderInvoice();
+}
+function removeFromInvoice(id){
+  delete invoiceItems[id];
+  renderInvoice();
+}
+document.getElementById('deliveryFee').addEventListener('input', renderInvoice);
+
+function renderInvoice(){
+  const ids = Object.keys(invoiceItems);
+  let subtotal = 0;
+
+  if(ids.length === 0){
+    invoiceBody.innerHTML = '<tr><td colspan="5" class="empty-msg">لم تتم إضافة منتجات بعد</td></tr>';
+  }else{
+    invoiceBody.innerHTML = ids.map(id => {
+      const p = products.find(pr => pr.id === id);
+      if(!p) return '';
+      const qty = invoiceItems[id];
+      const lineTotal = p.price * qty;
+      subtotal += lineTotal;
+      return `
+        <tr>
+          <td>${escapeHtml(p.name)}</td>
+          <td class="num">${p.price.toFixed(2)}</td>
+          <td class="num"><input type="number" class="qty-input" value="${qty}" min="1" onchange="updateQty('${id}', this.value)"></td>
+          <td class="num">${lineTotal.toFixed(2)}</td>
+          <td class="no-print"><button class="btn-danger" onclick="removeFromInvoice('${id}')" style="padding:5px 9px;">×</button></td>
+        </tr>`;
+    }).join('');
+  }
+
+  const delivery = parseFloat(document.getElementById('deliveryFee').value) || 0;
+  const grand = subtotal + delivery;
+  document.getElementById('subtotalVal').textContent = subtotal.toFixed(2);
+  document.getElementById('deliveryVal').textContent = delivery.toFixed(2);
+  document.getElementById('grandTotal').textContent = grand.toFixed(2);
+}
+
+function clearInvoice(){
+  invoiceItems = {};
+  document.getElementById('custName').value = '';
+  document.getElementById('custPhone').value = '';
+  document.getElementById('custAddress').value = '';
+  document.getElementById('deliveryFee').value = '0';
+  renderInvoice();
+  updateInvoiceNumPreview();
+}
+
+function updateInvoiceNumPreview(){
+  document.getElementById('invNumPreview').textContent = String(invoiceCounter + 1).padStart(4, '0');
+}
+
+/* ---------- حفظ وطباعة ---------- */
+function saveAndPrint(){
+  const ids = Object.keys(invoiceItems);
+  if(ids.length === 0){
+    alert('الفاتورة فارغة، أضف منتجات أولًا');
+    return;
+  }
+  const custName = document.getElementById('custName').value.trim() || 'زبون غير محدد';
+  const custPhone = document.getElementById('custPhone').value.trim();
+  const custAddress = document.getElementById('custAddress').value.trim();
+  const delivery = parseFloat(document.getElementById('deliveryFee').value) || 0;
+
+  let subtotal = 0;
+  const items = ids.map(id => {
+    const p = products.find(pr => pr.id === id);
+    const qty = invoiceItems[id];
+    const lineTotal = p.price * qty;
+    subtotal += lineTotal;
+    return { name: p.name, price: p.price, qty, lineTotal };
+  });
+  const grand = subtotal + delivery;
+
+  invoiceCounter += 1;
+  const record = {
+    id: Date.now().toString(),
+    number: String(invoiceCounter).padStart(4, '0'),
+    date: new Date().toISOString(),
+    customer: { name: custName, phone: custPhone, address: custAddress },
+    items, delivery, subtotal, grand
+  };
+  history.unshift(record);
+  saveHistory();
+  saveCounter();
+
+  printRecord(record);
+  clearInvoice();
+}
+
+function printRecord(record){
+  const dateStr = new Date(record.date).toLocaleDateString('ar-EG') + ' — ' + new Date(record.date).toLocaleTimeString('ar-EG');
+  const rows = record.items.map(it => `
+    <tr>
+      <td>${escapeHtml(it.name)}</td>
+      <td class="num">${it.price.toFixed(2)}</td>
+      <td class="num">${it.qty}</td>
+      <td class="num">${it.lineTotal.toFixed(2)}</td>
+    </tr>`).join('');
+
+  document.getElementById('printArea').innerHTML = `
+    <div style="font-family:'Tajawal',sans-serif;max-width:650px;margin:0 auto;color:#23302B;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px dashed #ccc;padding-bottom:16px;margin-bottom:16px;">
+        <div>
+          <h2 style="font-family:'Amiri',serif;font-size:24px;margin:0;color:#1E4A40;">فاتورة بيع</h2>
+          <div style="font-size:12px;color:#666;margin-top:4px;">رقم الفاتورة: ${record.number}</div>
+          <div style="font-size:12px;color:#666;">${dateStr}</div>
+        </div>
+        <div style="border:2px solid #A97142;color:#A97142;border-radius:30px;padding:6px 14px;font-weight:700;font-size:12px;">دفتر</div>
+      </div>
+      <div style="margin-bottom:16px;font-size:13.5px;line-height:1.9;">
+        <strong>الزبون:</strong> ${escapeHtml(record.customer.name)}<br>
+        ${record.customer.phone ? `<strong>الهاتف:</strong> ${escapeHtml(record.customer.phone)}<br>` : ''}
+        ${record.customer.address ? `<strong>العنوان:</strong> ${escapeHtml(record.customer.address)}` : ''}
+      </div>
+      <table style="width:100%;border-collapse:collapse;">
+        <thead><tr style="font-size:12px;color:#666;">
+          <th style="text-align:right;padding:8px 4px;border-bottom:1px solid #ddd;">المنتج</th>
+          <th style="text-align:right;padding:8px 4px;border-bottom:1px solid #ddd;">السعر</th>
+          <th style="text-align:right;padding:8px 4px;border-bottom:1px solid #ddd;">الكمية</th>
+          <th style="text-align:right;padding:8px 4px;border-bottom:1px solid #ddd;">الإجمالي</th>
+        </tr></thead>
+        <tbody style="font-size:13.5px;">${rows}</tbody>
+      </table>
+      <div style="margin-top:16px;padding-top:14px;border-top:2px dashed #ccc;">
+        <div style="display:flex;justify-content:space-between;font-size:14px;color:#666;padding:3px 0;">
+          <span>المجموع الفرعي</span><span>${record.subtotal.toFixed(2)}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:14px;color:#666;padding:3px 0;">
+          <span>التوصيل</span><span>${record.delivery.toFixed(2)}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:20px;font-weight:700;color:#1E4A40;padding-top:6px;">
+          <span>الإجمالي الكلي</span><span>${record.grand.toFixed(2)}</span>
+        </div>
+      </div>
+    </div>`;
+  window.print();
+}
+
+/* ---------- السجل ---------- */
+function renderHistory(){
+  if(history.length === 0){
+    historyList.innerHTML = '<p class="empty-msg">لا توجد فواتير محفوظة بعد.</p>';
+    return;
+  }
+  historyList.innerHTML = history.map(r => `
+    <div class="history-item">
+      <div class="hi-main">
+        <div class="hi-num">رقم ${r.number}</div>
+        <div class="hi-cust">${escapeHtml(r.customer.name)}</div>
+        <div class="hi-date">${new Date(r.date).toLocaleDateString('ar-EG')} — ${new Date(r.date).toLocaleTimeString('ar-EG')}</div>
+      </div>
+      <div class="hi-total">${r.grand.toFixed(2)}</div>
+      <div class="hi-actions">
+        <button class="btn-ghost" onclick='printRecord(${JSON.stringify(r)})'>🖨️ طباعة</button>
+        <button class="btn-danger" onclick="deleteHistoryItem('${r.id}')">حذف</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function deleteHistoryItem(id){
+  if(!confirm('هل تريد حذف هذه الفاتورة من السجل؟')) return;
+  history = history.filter(r => r.id !== id);
+  saveHistory();
+  renderHistory();
+}
+
+/* ---------- أدوات مساعدة ---------- */
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+loadAll();
+</script>
+
+</body>
+</html>
