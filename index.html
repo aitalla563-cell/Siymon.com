@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+Enter<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
@@ -32,7 +32,7 @@
   h1,h2,h3{ font-family:'Amiri', serif; margin:0; }
   .mono{ font-family:'IBM Plex Mono', monospace; }
 
-  /* ===== تحذير الأجهزة الصغيرة — النظام مخصص للحاسوب فقط ===== */
+  /* ===== تحذير الأجهزة الصغيرة ===== */
   #desktopWarning{
     display:none;
     position:fixed; inset:0; background:var(--teal-dark); color:#fff;
@@ -88,11 +88,11 @@
 
   label{ display:block; font-size:13px; color:var(--ink-soft); margin:14px 0 6px; }
   label:first-child{ margin-top:0; }
-  input[type=text], input[type=number], input[type=tel], textarea{
+  input[type=text], input[type=number], input[type=tel], select, textarea{
     width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:9px;
     font-family:'Tajawal',sans-serif; font-size:14px; background:#FCFDFB; color:var(--ink);
   }
-  input:focus, textarea:focus{ outline:none; border-color:var(--teal); background:#fff; }
+  input:focus, select:focus, textarea:focus{ outline:none; border-color:var(--teal); background:#fff; }
   textarea{ resize:vertical; min-height:60px; }
 
   .img-drop{
@@ -102,11 +102,8 @@
   .img-preview{ width:100%; height:150px; object-fit:cover; border-radius:9px; margin-top:10px; display:none; }
 
   button{ cursor:pointer; border:none; border-radius:9px; font-family:'Tajawal',sans-serif; font-weight:700; font-size:14px; }
-  .btn-block{ width:100%; padding:12px; margin-top:16px; }
   .btn-primary{ background:var(--teal); color:#fff; }
   .btn-primary:hover{ background:var(--teal-dark); }
-  .btn-copper{ background:var(--copper); color:#fff; }
-  .btn-copper:hover{ background:#8c5c34; }
   .btn-ghost{ background:var(--surface-alt); color:var(--ink); }
   .btn-ghost:hover{ background:#e1e6db; }
   .btn-danger{ background:var(--danger-soft); color:var(--danger); }
@@ -144,17 +141,10 @@
   .mini-card .mname{ font-size:12px; font-weight:700; margin-top:5px; }
   .mini-card .mprice{ font-size:11.5px; color:var(--copper); font-family:'IBM Plex Mono',monospace; }
 
-  /* بطاقة الفاتورة بطابع "إيصال ورقي" */
+  /* بطاقة الفاتورة المعروضة بالشاشة */
   .receipt{
     background:var(--surface); border:1px solid var(--border); border-radius:14px;
     position:relative; overflow:hidden;
-  }
-  .receipt::before{
-    content:""; display:block; height:14px; width:100%;
-    background-image: linear-gradient(135deg, var(--bg) 25%, transparent 25%),
-                       linear-gradient(225deg, var(--bg) 25%, transparent 25%);
-    background-size:16px 16px; background-position:0 0;
-    background-color:var(--surface);
   }
   .receipt-inner{ padding:26px 28px; }
   .receipt-head{ display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px dashed var(--border); padding-bottom:16px; margin-bottom:16px; }
@@ -163,9 +153,9 @@
   .customer-fields{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:6px; }
   .customer-fields .full{ grid-column:1/-1; }
 
-  table{ width:100%; border-collapse:collapse; margin-top:14px; }
-  th,td{ padding:9px 6px; text-align:right; border-bottom:1px solid var(--border); font-size:13.5px; }
-  th{ color:var(--ink-soft); font-weight:700; font-size:12px; }
+  table.screen-table{ width:100%; border-collapse:collapse; margin-top:14px; }
+  table.screen-table th, table.screen-table td{ padding:9px 6px; text-align:right; border-bottom:1px solid var(--border); font-size:13.5px; }
+  table.screen-table th{ color:var(--ink-soft); font-weight:700; font-size:12px; }
   td.num, th.num{ font-family:'IBM Plex Mono',monospace; }
   .qty-input{ width:55px; padding:5px; text-align:center; }
 
@@ -192,13 +182,125 @@
   .history-item .hi-actions{ display:flex; gap:8px; }
   .history-item .hi-actions button{ padding:8px 14px; font-size:12.5px; }
 
-  /* ===== الطباعة ===== */
+  /* ===== إعدادات الطباعة الحرارية المخصصة لـ HOIN HOP-H58 (58mm) ===== */
   #printArea{ display:none; }
-  @media print{
-    body *{ visibility:hidden; }
-    #printArea, #printArea *{ visibility:visible; }
-    #printArea{ display:block; position:absolute; top:0; right:0; left:0; padding:20px; }
-    .no-print{ display:none !important; }
+  
+  @media print {
+    @page {
+      size: 58mm auto; /* تحديد المقاس بعرض 58 مم وطول مفتوح */
+      margin: 0mm;      /* إلغاء الهوامش لتسليم كل مساحة الورق */
+    }
+    
+    body * {
+      visibility: hidden;
+      height: 0;
+    }
+    
+    #printArea, #printArea * {
+      visibility: visible;
+      height: auto;
+    }
+    
+    #printArea {
+      display: block !important;
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 48mm; /* عرض منطقة الطباعة الفعلية بعد احتساب حدود الطابعة */
+      margin: 0 auto;
+      padding: 0 1mm 5mm 1mm;
+      font-family: 'Tajawal', sans-serif, monospace;
+      color: #000;
+      background: #fff;
+      direction: rtl;
+    }
+
+    .thermal-receipt {
+      width: 100%;
+      font-size: 11px;
+      line-height: 1.3;
+      color: #000;
+    }
+    
+    .thermal-header {
+      text-align: center;
+      border-bottom: 1px dashed #000;
+      padding-bottom: 6px;
+      margin-bottom: 6px;
+    }
+    
+    .thermal-header h2 {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0 0 2px 0;
+      color: #000;
+    }
+
+    .thermal-info {
+      font-size: 10.5px;
+      margin-bottom: 6px;
+      border-bottom: 1px dashed #000;
+      padding-bottom: 6px;
+    }
+
+    .thermal-info div {
+      margin-bottom: 2px;
+    }
+
+    .thermal-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 6px;
+    }
+
+    .thermal-table th {
+      border-bottom: 1px solid #000;
+      padding: 3px 0;
+      font-size: 10px;
+      text-align: right;
+    }
+
+    .thermal-table td {
+      padding: 4px 0;
+      font-size: 10.5px;
+      vertical-align: top;
+      word-break: break-word;
+    }
+
+    .thermal-totals {
+      border-top: 1px dashed #000;
+      padding-top: 4px;
+      margin-top: 4px;
+      font-size: 11px;
+    }
+
+    .thermal-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 2px;
+    }
+
+    .thermal-row.grand-total {
+      font-size: 13px;
+      font-weight: 700;
+      border-top: 1px solid #000;
+      padding-top: 4px;
+      margin-top: 4px;
+    }
+
+    .thermal-footer {
+      text-align: center;
+      margin-top: 10px;
+      padding-top: 6px;
+      border-top: 1px dashed #000;
+      font-size: 10px;
+    }
+
+    .cut-line {
+      text-align: center;
+      font-size: 9px;
+      margin-top: 12px;
+    }
   }
 </style>
 </head>
@@ -219,7 +321,7 @@
     </div>
     <button class="nav-btn active" data-page="products" onclick="switchPage('products')">📦 المنتجات</button>
     <button class="nav-btn" data-page="invoice" onclick="switchPage('invoice')">🧾 فاتورة جديدة</button>
-    <button class="nav-btn" data-page="history" onclick="switchPage('history')">🕘 سجل الفواتير</button>
+    <button class="nav-btn" data-page="history" onclick="switchPage('history')">سجل الفواتير</button>
     <div class="sidebar-footer">تُحفظ بياناتك تلقائيًا على هذا الجهاز.</div>
   </aside>
 
@@ -285,13 +387,25 @@
                 <label>رقم الهاتف</label>
                 <input type="tel" id="custPhone" placeholder="06XXXXXXXX">
               </div>
+              <div>
+                <label>طريقة الدفع</label>
+                <select id="paymentMethod">
+                  <option value="نقداً (Cash)">نقداً (Cash)</option>
+                  <option value="الدفع عند الاستلام">الدفع عند الاستلام</option>
+                  <option value="بطاقة / تحويل">بطاقة / تحويل</option>
+                </select>
+              </div>
+              <div>
+                <label>ثمن التوصيل</label>
+                <input type="number" id="deliveryFee" value="0" step="0.01">
+              </div>
               <div class="full">
                 <label>عنوان الزبون</label>
                 <textarea id="custAddress" placeholder="المدينة، الحي، تفاصيل العنوان..."></textarea>
               </div>
             </div>
 
-            <table>
+            <table class="screen-table">
               <thead>
                 <tr><th>المنتج</th><th class="num">السعر</th><th class="num">الكمية</th><th class="num">الإجمالي</th><th class="no-print"></th></tr>
               </thead>
@@ -301,15 +415,13 @@
             </table>
 
             <div class="totals-box">
-              <label style="margin-top:0;">ثمن التوصيل</label>
-              <input type="number" id="deliveryFee" value="0" step="0.01" style="max-width:160px;">
               <div class="totals-row"><span>المجموع الفرعي</span><span class="val" id="subtotalVal">0.00</span></div>
               <div class="totals-row"><span>التوصيل</span><span class="val" id="deliveryVal">0.00</span></div>
               <div class="totals-row grand"><span>الإجمالي الكلي</span><span class="val" id="grandTotal">0.00</span></div>
             </div>
 
             <div class="btn-row no-print">
-              <button class="btn-primary" onclick="saveAndPrint()">🖨️ حفظ وطباعة الفاتورة</button>
+              <button class="btn-primary" onclick="saveAndPrint()">🖨️ حفظ وطباعة حرارية (58mm)</button>
               <button class="btn-ghost" onclick="clearInvoice()">تفريغ</button>
             </div>
           </div>
@@ -329,7 +441,7 @@
   </main>
 </div>
 
-<!-- منطقة الطباعة -->
+<!-- منطقة الطباعة الحرارية (تظهر فقط عند أمر الطباعة) -->
 <div id="printArea"></div>
 
 <script>
@@ -560,6 +672,7 @@ function clearInvoice(){
   document.getElementById('custPhone').value = '';
   document.getElementById('custAddress').value = '';
   document.getElementById('deliveryFee').value = '0';
+  document.getElementById('paymentMethod').value = 'نقداً (Cash)';
   renderInvoice();
   updateInvoiceNumPreview();
 }
@@ -568,16 +681,17 @@ function updateInvoiceNumPreview(){
   document.getElementById('invNumPreview').textContent = String(invoiceCounter + 1).padStart(4, '0');
 }
 
-/* ---------- حفظ وطباعة ---------- */
+/* ---------- حفظ وطباعة حرارية ---------- */
 function saveAndPrint(){
   const ids = Object.keys(invoiceItems);
   if(ids.length === 0){
     alert('الفاتورة فارغة، أضف منتجات أولًا');
     return;
   }
-  const custName = document.getElementById('custName').value.trim() || 'زبون غير محدد';
+  const custName = document.getElementById('custName').value.trim() || 'زبون عام';
   const custPhone = document.getElementById('custPhone').value.trim();
   const custAddress = document.getElementById('custAddress').value.trim();
+  const paymentMethod = document.getElementById('paymentMethod').value;
   const delivery = parseFloat(document.getElementById('deliveryFee').value) || 0;
 
   let subtotal = 0;
@@ -596,62 +710,86 @@ function saveAndPrint(){
     number: String(invoiceCounter).padStart(4, '0'),
     date: new Date().toISOString(),
     customer: { name: custName, phone: custPhone, address: custAddress },
-    items, delivery, subtotal, grand
+    paymentMethod, items, delivery, subtotal, grand
   };
   history.unshift(record);
   saveHistory();
   saveCounter();
 
-  printRecord(record);
+  printThermalRecord(record);
   clearInvoice();
 }
 
-function printRecord(record){
-  const dateStr = new Date(record.date).toLocaleDateString('ar-EG') + ' — ' + new Date(record.date).toLocaleTimeString('ar-EG');
+/* قالب الطباعة الحرارية المخصص لمقاس 58mm (Hoin HOP-H58) */
+function printThermalRecord(record){
+  const d = new Date(record.date);
+  const dateStr = d.toLocaleDateString('ar-EG');
+  const timeStr = d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+
   const rows = record.items.map(it => `
     <tr>
-      <td>${escapeHtml(it.name)}</td>
-      <td class="num">${it.price.toFixed(2)}</td>
-      <td class="num">${it.qty}</td>
-      <td class="num">${it.lineTotal.toFixed(2)}</td>
+      <td style="width:45%;">${escapeHtml(it.name)}</td>
+      <td style="width:15%;text-align:center;">${it.qty}</td>
+      <td style="width:20%;text-align:left;">${it.price.toFixed(2)}</td>
+      <td style="width:20%;text-align:left;font-weight:bold;">${it.lineTotal.toFixed(2)}</td>
     </tr>`).join('');
 
   document.getElementById('printArea').innerHTML = `
-    <div style="font-family:'Tajawal',sans-serif;max-width:650px;margin:0 auto;color:#23302B;">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px dashed #ccc;padding-bottom:16px;margin-bottom:16px;">
-        <div>
-          <h2 style="font-family:'Amiri',serif;font-size:24px;margin:0;color:#1E4A40;">فاتورة بيع</h2>
-          <div style="font-size:12px;color:#666;margin-top:4px;">رقم الفاتورة: ${record.number}</div>
-          <div style="font-size:12px;color:#666;">${dateStr}</div>
-        </div>
-        <div style="border:2px solid #A97142;color:#A97142;border-radius:30px;padding:6px 14px;font-weight:700;font-size:12px;">دفتر</div>
+    <div class="thermal-receipt">
+      <div class="thermal-header">
+        <h2>دفتر</h2>
+        <div>إيصال مبيعات</div>
       </div>
-      <div style="margin-bottom:16px;font-size:13.5px;line-height:1.9;">
-        <strong>الزبون:</strong> ${escapeHtml(record.customer.name)}<br>
-        ${record.customer.phone ? `<strong>الهاتف:</strong> ${escapeHtml(record.customer.phone)}<br>` : ''}
-        ${record.customer.address ? `<strong>العنوان:</strong> ${escapeHtml(record.customer.address)}` : ''}
+      
+      <div class="thermal-info">
+        <div><strong>رقم الفاتورة:</strong> #${record.number}</div>
+        <div><strong>التاريخ:</strong> ${dateStr} - ${timeStr}</div>
+        <div><strong>الزبون:</strong> ${escapeHtml(record.customer.name)}</div>
+        ${record.customer.phone ? `<div><strong>الهاتف:</strong> ${escapeHtml(record.customer.phone)}</div>` : ''}
+        ${record.customer.address ? `<div><strong>العنوان:</strong> ${escapeHtml(record.customer.address)}</div>` : ''}
+        <div><strong>طريقة الدفع:</strong> ${escapeHtml(record.paymentMethod || 'نقداً')}</div>
       </div>
-      <table style="width:100%;border-collapse:collapse;">
-        <thead><tr style="font-size:12px;color:#666;">
-          <th style="text-align:right;padding:8px 4px;border-bottom:1px solid #ddd;">المنتج</th>
-          <th style="text-align:right;padding:8px 4px;border-bottom:1px solid #ddd;">السعر</th>
-          <th style="text-align:right;padding:8px 4px;border-bottom:1px solid #ddd;">الكمية</th>
-          <th style="text-align:right;padding:8px 4px;border-bottom:1px solid #ddd;">الإجمالي</th>
-        </tr></thead>
-        <tbody style="font-size:13.5px;">${rows}</tbody>
+
+      <table class="thermal-table">
+        <thead>
+          <tr>
+            <th style="width:45%;">الصنف</th>
+            <th style="width:15%;text-align:center;">العدد</th>
+            <th style="width:20%;text-align:left;">السعر</th>
+            <th style="width:20%;text-align:left;">مجموع</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows}
+        </tbody>
       </table>
-      <div style="margin-top:16px;padding-top:14px;border-top:2px dashed #ccc;">
-        <div style="display:flex;justify-content:space-between;font-size:14px;color:#666;padding:3px 0;">
-          <span>المجموع الفرعي</span><span>${record.subtotal.toFixed(2)}</span>
+
+      <div class="thermal-totals">
+        <div class="thermal-row">
+          <span>المجموع:</span>
+          <span>${record.subtotal.toFixed(2)}</span>
         </div>
-        <div style="display:flex;justify-content:space-between;font-size:14px;color:#666;padding:3px 0;">
-          <span>التوصيل</span><span>${record.delivery.toFixed(2)}</span>
+        ${record.delivery > 0 ? `
+        <div class="thermal-row">
+          <span>التوصيل:</span>
+          <span>${record.delivery.toFixed(2)}</span>
+        </div>` : ''}
+        <div class="thermal-row grand-total">
+          <span>الإجمالي:</span>
+          <span>${record.grand.toFixed(2)}</span>
         </div>
-        <div style="display:flex;justify-content:space-between;font-size:20px;font-weight:700;color:#1E4A40;padding-top:6px;">
-          <span>الإجمالي الكلي</span><span>${record.grand.toFixed(2)}</span>
-        </div>
+      </div>
+
+      <div class="thermal-footer">
+        <div>شكراً لتعاملكم معنا!</div>
+        <div>نتمنى لكم يوماً سعيداً</div>
+      </div>
+
+      <div class="cut-line">
+        ✂--------------------------------
       </div>
     </div>`;
+
   window.print();
 }
 
@@ -664,13 +802,13 @@ function renderHistory(){
   historyList.innerHTML = history.map(r => `
     <div class="history-item">
       <div class="hi-main">
-        <div class="hi-num">رقم ${r.number}</div>
+        <div class="hi-num">رقم #${r.number}</div>
         <div class="hi-cust">${escapeHtml(r.customer.name)}</div>
-        <div class="hi-date">${new Date(r.date).toLocaleDateString('ar-EG')} — ${new Date(r.date).toLocaleTimeString('ar-EG')}</div>
+        <div class="hi-date">${new Date(r.date).toLocaleDateString('ar-EG')} — ${new Date(r.date).toLocaleTimeString('ar-EG', {hour:'2-digit', minute:'2-digit'})}</div>
       </div>
       <div class="hi-total">${r.grand.toFixed(2)}</div>
       <div class="hi-actions">
-        <button class="btn-ghost" onclick='printRecord(${JSON.stringify(r)})'>🖨️ طباعة</button>
+        <button class="btn-ghost" onclick='printThermalRecord(${JSON.stringify(r)})'>🖨️ طباعة حرارية</button>
         <button class="btn-danger" onclick="deleteHistoryItem('${r.id}')">حذف</button>
       </div>
     </div>
@@ -686,6 +824,7 @@ function deleteHistoryItem(id){
 
 /* ---------- أدوات مساعدة ---------- */
 function escapeHtml(str){
+  if(!str) return '';
   const div = document.createElement('div');
   div.textContent = str;
   return div.innerHTML;
@@ -695,4 +834,4 @@ loadAll();
 </script>
 
 </body>
-</html>
+  </html>
